@@ -58,6 +58,18 @@ def fetch_feed(channel_id):
     return videos
 
 
+def cookies_path():
+    """Kalau Secret YT_COOKIES diisi (isi cookies.txt dalam base64), tulis ke file."""
+    raw = (os.environ.get("YT_COOKIES") or "").strip()
+    if not raw:
+        return None
+    p = pathlib.Path("cookies.txt")
+    if not p.exists():
+        import base64
+        p.write_bytes(base64.b64decode(raw))
+    return p
+
+
 def download(video_id):
     """Unduh video lewat yt-dlp. Coba beberapa 'client' kalau diblokir."""
     if VIDEO.exists():
@@ -72,6 +84,9 @@ def download(video_id):
         "--js-runtimes", "node",
         "-o", str(VIDEO),
     ]
+    ck = cookies_path()
+    if ck:
+        base += ["--cookies", str(ck)]
     attempts = [
         [],
         ["--extractor-args", "youtube:player_client=android"],
@@ -162,7 +177,7 @@ def main():
     if first_run:
         # Pertama kali jalan: jangan unggah video lama, cukup tandai sebagai sudah dilihat.
         save_seen({v["id"] for v in videos})
-        print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan diunggah mulai sekarang.")
+        print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan didunggah mulai sekarang.")
         return
 
     test_latest = (os.environ.get("TEST_LATEST") or "").lower() in ("1", "true", "yes")
