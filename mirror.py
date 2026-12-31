@@ -86,6 +86,7 @@ def download(video_id):
         "--merge-output-format", "mp4",
         "--no-playlist",
         "--js-runtimes", "node",
+        "--remote-components", "ejs:github",
         "-o", str(VIDEO),
     ]
     ck = cookies_path()
