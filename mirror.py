@@ -134,7 +134,7 @@ def post_telegram(title, description, url, video_path):
 
 
 def get_channel_id():
-    """Ambil Channel ID dari`Secret CHANNEL_ID, atau dari file channel_id.txt."""
+    """Ambil Channel ID dari Secret CHANNEL_ID, atau dari file channel_id.txt."""
     cid = (os.environ.get("CHANNEL_ID") or "").strip()
     if not cid:
         p = pathlib.Path("channel_id.txt")
@@ -160,7 +160,7 @@ def main():
         print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan diunggah mulai sekarang.")
         return
 
-    fresh = [v for t in videos if v["id"] not in seen]
+    fresh = [v for v in videos if v["id"] not in seen]
     if not fresh:
         print("Tidak ada video baru.")
         return
