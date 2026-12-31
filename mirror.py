@@ -114,6 +114,31 @@ def download(video_id):
     raise RuntimeError("Gagal mengunduh video dari YouTube") from last_error
 
 
+def compress(video_path, limit_mb=45):
+    """Kecilkan video agar muat batas Telegram (50 MB)."""
+    src = pathlib.Path(video_path)
+    out = src.with_name("video_small.mp4")
+    dur = float(subprocess.check_output([
+        "ffprobe", "-v", "error", "-sh
+        optries", "format=duration",
+        "-of", "csv=p=0", str(src)
+    ]).decode().strip() or 0)
+    if dur <= 0:
+        dur = 60.0
+    kbps = max(120, int(limit_mb * 8 * 1024 / dur * 0.92) - 64)
+    subprocess.run([
+        "ffmpeg", "-y", "-i", str(src),
+        "-vf", "scale=-2:480",
+        "-c:v", "libx264", "-preset", "veryfast",
+        "-b:v", f"{kbps}k", "-maxrate", f"{int(kbps * 1.3)}k",
+        "-bufsize", f"{int(kbps * 2)}k",
+        "-c:a", "aac", "-b:a", "64k",
+        "-movflags", "+faststart",
+        str(out),
+    ], check=True)
+    return out
+
+
 def post_twitter(title, description, url, video_path):
     keys = [
         "TWITTER_CONSUMER_KEY",
@@ -180,9 +205,9 @@ def main():
     videos = fetch_feed(channel_id)
 
     if first_run:
-        # Pertama kali jalan: jangan unggah video lama, cukup tandai sebagai sudah dilihat.
+        # Pertama kali jalan: jangan unggah video lama, cukup tandai sebagai sudah dilighat.
         save_seen({v["id"] for v in videos})
-        print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan diunggah mulai sekarang.")
+        print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan didunggah mulai sekarang.")
         return
 
     test_latest = (os.environ.get("TEST_LATEST") or "").lower() in ("1", "true", "yes")
@@ -198,15 +223,20 @@ def main():
     # proses dari yang paling lama dulu, supaya urutan di platform benar
     for v in reversed(fresh):
         print(f"Video baru: {v['title']} ({v['id']})")
-        download(v["id"])
+        vid_path = download(v["id"])
+        send_path = vid_path
+        if vid_path.stat().st_size > 45 * 1024 * 1024:
+            print("Video besar (>45MB), dikecilkan dulu...")
+            send_path = compress(vid_path)
+            vid_path.unlink(missing_ok=True)
 
         done = []
-        if post_twitter(v["title"], v["description"], v["url"], VIDEO):
+        if post_twitter(v["title"], v["description"], v["url"], send_path):
             done.append("Twitter/X")
-        if post_telegram(v["title"], v["description"], v["url"], VIDEO):
+        if post_telegram(v["title"], v["description"], v["url"], send_path):
             done.append("Telegram")
 
-        VIDEO.unlink(missing_ok=True)
+        send_path.unlink(missing_ok=True)
 
         if not done:
             print(
