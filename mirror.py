@@ -135,8 +135,15 @@ def post_telegram(title, description, url, video_path):
 
 def main():
     channel_id = os.environ["CHANNEL_ID"].strip()
+    first_run = not STATE.exists()
     seen = load_seen()
     videos = fetch_feed(channel_id)
+
+    if first_run:
+        # Pertama kali jalan: jangan unggah video lama, cukup tandai sebagai sudah dilihat.
+        save_seen({v["id"] for v in videos})
+        print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan diunggah mulai sekarang.")
+        return
 
     fresh = [v for v in videos if v["id"] not in seen]
     if not fresh:
