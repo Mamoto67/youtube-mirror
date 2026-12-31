@@ -65,8 +65,12 @@ def cookies_path():
         return None
     p = pathlib.Path("cookies.txt")
     if not p.exists():
-        import base64
-        p.write_bytes(base64.b64decode(raw))
+        try:
+            import base64
+            data = base64.b64decode(raw, validate=True)
+        except Exception:
+            data = raw.encode("utf-8")
+        p.write_bytes(data)
     return p
 
 
@@ -177,7 +181,7 @@ def main():
     if first_run:
         # Pertama kali jalan: jangan unggah video lama, cukup tandai sebagai sudah dilihat.
         save_seen({v["id"] for v in videos})
-        print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan didunggah mulai sekarang.")
+        print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan diunggah mulai sekarang.")
         return
 
     test_latest = (os.environ.get("TEST_LATEST") or "").lower() in ("1", "true", "yes")
