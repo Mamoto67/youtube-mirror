@@ -69,11 +69,16 @@ def download(video_id):
         "-f", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b",
         "--merge-output-format", "mp4",
         "--no-playlist",
+        "--js-runtimes", "node",
         "-o", str(VIDEO),
     ]
     attempts = [
         [],
         ["--extractor-args", "youtube:player_client=android"],
+        ["--extractor-args", "youtube:player_client=ios"],
+        ["--extractor-args", "youtube:player_client=tv"],
+        ["--extractor-args", "youtube:player_client=mweb"],
+        ["--extractor-args", "youtube:player_client=web_embedded"],
         ["--extractor-args", "youtube:player_client=web_safari"],
     ]
 
@@ -155,12 +160,17 @@ def main():
     videos = fetch_feed(channel_id)
 
     if first_run:
-        # Pertama kali jalan: jangan unggah video lama, cukup tandai sebagai sudah dilighat.
+        # Pertama kali jalan: jangan unggah video lama, cukup tandai sebagai sudah dilihat.
         save_seen({v["id"] for v in videos})
         print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan diunggah mulai sekarang.")
         return
 
-    fresh = [v for v in videos if v["id"] not in seen]
+    test_latest = (os.environ.get("TEST_LATEST") or "").lower() in ("1", "true", "yes")
+    if test_latest and videos:
+        # Mode uji coba: paksa proses video terbaru walau sudah ditandai.
+        fresh = videos[:1]
+    else:
+        fresh = [v for v in videos if v["id"] not in seen]
     if not fresh:
         print("Tidak ada video baru.")
         return
