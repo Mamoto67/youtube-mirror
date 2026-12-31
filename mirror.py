@@ -160,12 +160,7 @@ def main():
         print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan diunggah mulai sekarang.")
         return
 
-    test_latest = (os.environ.get("TEST_LATEST") or "").lower() in ("1", "true", "yes")
-    if test_latest and videos:
-        # Mode uji coba: paksa proses video terbaru walau sudah ditandai.
-        fresh = videos[:1]
-    else:
-        fresh = [v for v in videos if v["id"] not in seen]
+    fresh = [v for v in videos if v["id"] not in seen]
     if not fresh:
         print("Tidak ada video baru.")
         return
