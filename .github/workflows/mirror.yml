@@ -5,6 +5,11 @@ on:
     # setiap 15 menit. Ganti angkanya kalau mau lain (mis. "0 */2 * * *" = tiap 2 jam)
     - cron: "*/15 * * * *"
   workflow_dispatch:   # tombol "Run workflow" boleh ditekan manual
+    inputs:
+      test_latest:
+        description: "Uji coba: unggah video terbaru sekarang"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,6 +39,8 @@ jobs:
 
       - name: Jalankan mirror
         env:
+          TEST_LATEST: ${{ inputs.test_latest }}
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
           TWITTER_CONSUMER_KEY: ${{ secrets.TWITTER_CONSUMER_KEY }}
           TWITTER_CONSUMER_SECRET: ${{ secrets.TWITTER_CONSUMER_SECRET }}
