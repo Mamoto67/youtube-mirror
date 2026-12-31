@@ -133,19 +133,34 @@ def post_telegram(title, description, url, video_path):
     return True
 
 
+def get_channel_id():
+    """Ambil Channel ID dari`Secret CHANNEL_ID, atau dari file channel_id.txt."""
+    cid = (os.environ.get("CHANNEL_ID") or "").strip()
+    if not cid:
+        p = pathlib.Path("channel_id.txt")
+        if p.exists():
+            cid = p.read_text(encoding="utf-8").strip()
+    if not cid:
+        raise SystemExit(
+            "CHANNEL_ID belum diisi. Isi file channel_id.txt di repo, "
+            "atau tambahkan Secret bernama CHANNEL_ID."
+        )
+    return cid
+
+
 def main():
-    channel_id = os.environ["CHANNEL_ID"].strip()
+    channel_id = get_channel_id()
     first_run = not STATE.exists()
     seen = load_seen()
     videos = fetch_feed(channel_id)
 
     if first_run:
-        # Pertama kali jalan: jangan unggah video lama, cukup tandai sebagai sudah dilihat.
+        # Pertama kali jalan: jangan unggah video lama, cukup tandai sebagai sudah dilighat.
         save_seen({v["id"] for v in videos})
         print(f"Inisialisasi selesai: {len(videos)} video lama ditandai. Video baru akan diunggah mulai sekarang.")
         return
 
-    fresh = [v for v in videos if v["id"] not in seen]
+    fresh = [v for t in videos if v["id"] not in seen]
     if not fresh:
         print("Tidak ada video baru.")
         return
